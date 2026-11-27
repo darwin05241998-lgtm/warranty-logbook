@@ -1,6 +1,6 @@
 ﻿# Warranty Logbook
 
-A responsive warranty logbook. The site uses Supabase for email/password sign-in, branch access, service records, and private slip attachments. After adding a slip, use Edit to choose a result: Tested working, For replacement, Repaired, or For follow up.
+A responsive warranty logbook. The site uses Supabase for email/password sign-in, branch access, service records, and private slip attachments. After adding a slip, use Edit to choose a result: Tested working, For replacement, Repaired, For follow up, or (RMA) return to supplier.
 
 ## Supabase setup
 
