@@ -583,7 +583,7 @@
       <div class="modal-heading">
         <div>
           <h2 id="modal-title">Add a service slip</h2>
-          <p class="modal-description">Choose or photograph a completed slip. Weâ€™ll read the photo on this device and fill in what we can; check and correct every field before saving.</p>
+          <p class="modal-description">Choose or photograph a completed slip. We’ll read the photo on this device and fill in what we can; check and correct every field before saving.</p>
         </div>
         <button class="close-button" id="close-modal" type="button" aria-label="Close dialog">&times;</button>
       </div>
@@ -1607,6 +1607,22 @@
       return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     }
 
+    function normalizeOcrPhone(value) {
+      let digits = String(value || "").replace(/\D/g, "");
+      if (digits.startsWith("63") && digits.length === 12) digits = "0" + digits.slice(2);
+      if (digits.startsWith("63") && digits.length >= 12) digits = "0" + digits.slice(2);
+      return digits.length >= 10 && digits.length <= 13 ? digits : "";
+    }
+
+    function isDataBlitzSlip(data) {
+      const text = normalizeOcrToken([
+        data.text || "",
+        ...(data.words || []).map(word => word.text || "")
+      ].join(" "));
+      return text.includes("datablitz") || text.includes("datablitzcomputer")
+        || text.includes("datablitzstores") || text.includes("datablitzcorporation");
+    }
+
     async function recognizeOcrCrop(worker, bitmap, bounds, pageSegMode, characterWhitelist = "", scale = 4, threshold = null) {
       const left = Math.max(0, Math.round(bounds.x));
       const top = Math.max(0, Math.round(bounds.y));
@@ -1680,9 +1696,10 @@
         };
         const lineText = await recognizeOcrCrop(worker, bitmap, bounds, "7", "0123456789", 12, 140);
         const wordText = await recognizeOcrCrop(worker, bitmap, bounds, "10", "0123456789", 12, 140);
-        const lineNumber = lineText.replace(/\D/g, "");
-        const wordNumber = wordText.replace(/\D/g, "");
-        return lineNumber.length === 10 && lineNumber === wordNumber ? lineNumber : "";
+        const lineNumber = normalizeOcrPhone(lineText);
+        const wordNumber = normalizeOcrPhone(wordText);
+        if (lineNumber && lineNumber === wordNumber) return lineNumber;
+        return lineNumber || wordNumber;
       } finally {
         bitmap.close();
       }
@@ -1740,11 +1757,25 @@
       const item = readOcrField(words, ocrFieldLabels.item, imageWidth).replace(/\s+/g, " ").trim();
       const printedSlipText = readOcrField(words, ocrFieldLabels.ticket, imageWidth);
       const dateText = readOcrField(words, ocrFieldLabels.date, imageWidth);
-      const printedSlipNo = printedSlipText.match(/\b\d{4,8}\b/);
+      let printedSlipNo = printedSlipText.match(/\b\d{4,12}\b/);
+      if (!printedSlipNo) {
+        const ticketLabel = words.find(word =>
+          normalizeOcrToken(word.text) === "ticket"
+          && word.bbox.x0 < imageWidth * 0.45);
+        if (ticketLabel) {
+          const labelCenter = (ticketLabel.bbox.y0 + ticketLabel.bbox.y1) / 2;
+          printedSlipNo = words
+            .filter(word =>
+              /\b\d{4,12}\b/.test(word.text)
+              && word.confidence >= 55
+              && Math.abs((word.bbox.y0 + word.bbox.y1) / 2 - labelCenter) < ticketLabel.bbox.y1 - ticketLabel.bbox.y0 + 18)
+            .map(word => word.text.match(/\d{4,12}/)?.[0])
+            .find(Boolean)?.match(/\d{4,12}/) || null;
+        }
+      }
       const parsedDate = parseOcrDate(dateText);
       const contactText = readOcrField(words, ocrFieldLabels.contact, imageWidth);
-      const contactDigits = contactText.replace(/\D/g, "");
-      const validContact = contactDigits.length >= 7 && contactDigits.length <= 15 ? contactText : "";
+      const validContact = normalizeOcrPhone(contactText);
       const validCustomer = customer.length <= 120 && /[a-z]{2}/i.test(customer) && !/\d/.test(customer)
         ? customer
         : "";
@@ -1872,7 +1903,7 @@
         ocrStatus.textContent = "Photo reading could not load. Check your connection, then reload or enter the details manually.";
         return;
       }
-      ocrStatus.textContent = "Preparing photo on this deviceâ€¦";
+      ocrStatus.textContent = "Preparing photo on this device...";
       saveRecordButton.disabled = true;
       let worker;
       try {
@@ -1880,7 +1911,7 @@
         worker = await window.Tesseract.createWorker("eng", 1, {
           logger: progress => {
             if (progress.status === "recognizing text" && Number.isFinite(progress.progress)) {
-              ocrStatus.textContent = `Reading photo on this deviceâ€¦ ${Math.round(progress.progress * 100)}%`;
+              ocrStatus.textContent = `Reading photo on this device... ${Math.round(progress.progress * 100)}%`;
             }
           }
         });
@@ -1891,12 +1922,14 @@
           const alternateResult = await worker.recognize(preparedImage.image);
           if (alternateResult.data.confidence > result.data.confidence) result = alternateResult;
         }
+        if (result.data.confidence < 65) {
+          await worker.setParameters({ tessedit_pageseg_mode: "11" });
+          const sparseResult = await worker.recognize(preparedImage.image);
+          if (sparseResult.data.confidence > result.data.confidence) result = sparseResult;
+        }
         if (currentReadId !== photoReadId) return;
         let filledCount = applyOcrResults(result.data, preparedImage.width);
-        const hasDataBlitzSlip = result.data.words.some(word =>
-          normalizeOcrToken(word.text) === "slip"
-          && word.bbox.x0 > preparedImage.width * 0.5
-          && word.bbox.y0 > preparedImage.height * 0.4);
+        const hasDataBlitzSlip = isDataBlitzSlip(result.data);
         const labeledFields = hasDataBlitzSlip
           ? { customer: await recognizeDataBlitzCustomer(worker, file), date: "" }
           : await recognizeLabeledFields(
