@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#080d19">
   <title>Warranty Logbook</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -207,20 +206,8 @@
       width: 30px; height: 30px; display: grid; place-items: center;
       border: 0; border-radius: 8px; background: #f3f4f7; color: #657184; font-size: 19px;
     }
-    .file-label {
-      min-height: 78px; display: flex; align-items: center; gap: 12px;
-      padding: 14px; border: 1px dashed #c8c5f3; border-radius: 10px;
-      background: #faf9ff; cursor: pointer;
-    }
-    .file-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: #eeedff; color: var(--accent); }
-    .file-icon svg { width: 19px; height: 19px; }
-    .file-title { color: #333d4d; font-size: 12px; font-weight: 700; }
-    .file-hint { margin-top: 4px; color: var(--muted); font-size: 11px; }
-    .file-name { margin-top: 5px; color: var(--accent); font-size: 11px; overflow-wrap: anywhere; }
-    .ocr-status { min-height: 17px; margin-top: 7px; color: var(--muted); font-size: 11px; line-height: 1.4; }
-    .ocr-status.error { color: #f29aa3; }
-    .ocr-status.success { color: #72d6a7; }
     .field-label { display: block; margin: 17px 0 7px; color: #475365; font-size: 11px; font-weight: 700; }
+    .form-error { margin-top: 14px; padding: 10px 12px; border: 1px solid rgba(242, 125, 143, .32); border-radius: 8px; background: rgba(70, 35, 48, .75); color: #ffabb5; font-size: 12px; line-height: 1.5; }
     .form-input, .form-select {
       width: 100%; height: 41px; padding: 0 11px; border: 1px solid #e1e6ed;
       border-radius: 8px; outline: none; background: white; color: var(--ink); font-size: 12px;
@@ -297,7 +284,7 @@
       background: linear-gradient(145deg, #68baff, #897bff);
       box-shadow: 0 0 24px rgba(112, 151, 255, .27);
     }
-    .avatar, .file-icon, .branch-pin { background: #1b2b46; color: #a9caff; }
+    .avatar, .branch-pin { background: #1b2b46; color: #a9caff; }
     .summary-card, .records-panel, .startup-card {
       border-color: rgba(102, 133, 183, .22);
       background: linear-gradient(155deg, rgba(20, 33, 54, .97), rgba(13, 22, 38, .98));
@@ -342,9 +329,6 @@
     }
     .close-button { background: #22314a; color: #bdcce2; }
     .close-button:hover { background: #2c3d59; color: #fff; }
-    .file-label { border-color: #49638a; background: rgba(27, 46, 74, .55); }
-    .file-label:hover { border-color: #82b6ff; background: rgba(36, 60, 94, .64); }
-    .file-title { color: #e8f0fc; }
     .field-label { color: #c9d6e9; }
     .secondary-button { border-color: #344761; background: #1a2940; color: #c5d2e5; }
     .secondary-button:hover { border-color: #607ca5; background: #22344e; color: #f2f6ff; }
@@ -531,10 +515,10 @@
             <p class="subtitle">Keep every repair and service claim in one place.</p>
           </div>
           <button class="scan-button" id="open-upload" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/><path d="m14.5 14.5 3 3"/>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"/>
             </svg>
-            Scan service slip
+            Add service slip
           </button>
         </div>
 
@@ -583,19 +567,12 @@
       <div class="modal-heading">
         <div>
           <h2 id="modal-title">Add a service slip</h2>
-          <p class="modal-description">Choose or photograph a completed slip. We’ll read the photo on this device and fill in what we can; check and correct every field before saving.</p>
+          <p class="modal-description">Enter the service slip details below.</p>
         </div>
         <button class="close-button" id="close-modal" type="button" aria-label="Close dialog">&times;</button>
       </div>
       <form id="record-form">
-        <label class="file-label" for="slip-file">
-          <span class="file-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
-          </span>
-          <span><span class="file-title">Photograph or choose a slip</span><span class="file-hint">For better auto-fill, photograph the full slip straight-on in bright light. Photos are read on this device. JPEG, PNG, GIF, WebP, or PDF, up to 10 MB</span><span class="file-name" id="file-name"></span></span>
-        </label>
-        <input class="sr-only" id="slip-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,application/pdf" capture="environment">
-        <div class="ocr-status" id="ocr-status" role="status" aria-live="polite"></div>
+        <div class="form-error" id="record-error" role="alert" hidden></div>
         <label class="field-label" for="customer-input">Customer name</label>
         <input class="form-input" id="customer-input" name="customer" placeholder="e.g. Juan Dela Cruz" required maxlength="120">
         <label class="field-label" for="item-input">Item</label>
@@ -1440,27 +1417,9 @@
     });
 
     const modal = document.getElementById("upload-modal");
-    const fileInput = document.getElementById("slip-file");
-    const fileName = document.getElementById("file-name");
-    const ocrStatus = document.getElementById("ocr-status");
     const form = document.getElementById("record-form");
     const saveRecordButton = document.getElementById("save-record");
-    let photoReadId = 0;
-    const allowedUploadTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"]);
-    const uploadTypeByExtension = {
-      jpg: "image/jpeg",
-      jpeg: "image/jpeg",
-      png: "image/png",
-      gif: "image/gif",
-      webp: "image/webp",
-      pdf: "application/pdf"
-    };
-    function getUploadContentType(file) {
-      const declaredType = file.type.toLocaleLowerCase();
-      if (allowedUploadTypes.has(declaredType)) return declaredType;
-      const extension = file.name.toLocaleLowerCase().split(".").pop();
-      return declaredType ? null : uploadTypeByExtension[extension] || null;
-    }
+    const recordError = document.getElementById("record-error");
     function getLocalDateInputValue(date = new Date()) {
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -1468,13 +1427,8 @@
       return `${year}-${month}-${day}`;
     }
     function closeModal() {
-      photoReadId += 1;
-      saveRecordButton.disabled = false;
       modal.hidden = true;
       form.reset();
-      fileName.textContent = "";
-      ocrStatus.textContent = "";
-      ocrStatus.className = "ocr-status";
     }
     document.getElementById("open-upload").addEventListener("click", () => {
       modal.hidden = false;
@@ -1484,538 +1438,14 @@
     document.getElementById("close-modal").addEventListener("click", closeModal);
     document.getElementById("cancel-modal").addEventListener("click", closeModal);
     modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
-    function normalizeOcrToken(value) {
-      return value.toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
-    }
-    const ocrFieldLabels = {
-      customer: [["customer", "name"], ["customer"]],
-      item: [["item", "description"], ["product", "description"], ["description"], ["item"], ["product"]],
-      ticket: [["ticket", "number"], ["ticket", "no"], ["service", "slip"], ["slip", "number"], ["slip", "no"]],
-      date: [["date", "received"], ["received", "date"], ["date"]],
-      contact: [["telephone", "number"], ["telephone"], ["phone", "number"], ["phone"], ["contact", "number"]]
-    };
-    const allOcrLabelGroups = Object.values(ocrFieldLabels);
-
-    function findOcrWord(words, token, matches = () => true) {
-      return words.find(word => normalizeOcrToken(word.text) === token && matches(word));
-    }
-
-    function groupOcrWordsIntoLines(words) {
-      const sorted = words
-        .filter(word => word.text && word.bbox && Number.isFinite(word.bbox.y0) && Number.isFinite(word.bbox.y1))
-        .slice()
-        .sort((left, right) =>
-          (left.bbox.y0 + left.bbox.y1) - (right.bbox.y0 + right.bbox.y1)
-          || left.bbox.x0 - right.bbox.x0);
-      const lines = [];
-      for (const word of sorted) {
-        const height = word.bbox.y1 - word.bbox.y0;
-        const center = (word.bbox.y0 + word.bbox.y1) / 2;
-        let line = lines.find(candidate =>
-          Math.abs(candidate.center - center) <= Math.max(5, Math.min(candidate.height, height) * 0.65));
-        if (!line) {
-          line = { words: [], center, height };
-          lines.push(line);
-        }
-        line.words.push(word);
-        line.center = line.words.reduce((sum, entry) =>
-          sum + (entry.bbox.y0 + entry.bbox.y1) / 2, 0) / line.words.length;
-        line.height = Math.max(line.height, height);
-      }
-      return lines
-        .map(line => ({ ...line, words: line.words.sort((left, right) => left.bbox.x0 - right.bbox.x0) }))
-        .sort((left, right) => left.center - right.center);
-    }
-
-    function findOcrLabel(words, labels) {
-      const tokens = words.map(word => normalizeOcrToken(word.text));
-      for (const label of labels) {
-        for (let start = 0; start <= tokens.length - label.length; start += 1) {
-          if (label.every((token, offset) => tokens[start + offset] === token)) {
-            return {
-              firstWord: words[start],
-              lastWord: words[start + label.length - 1],
-              startWordIndex: start,
-              endWordIndex: start + label.length - 1,
-              height: Math.max(...words.slice(start, start + label.length).map(word => word.bbox.y1 - word.bbox.y0))
-            };
-          }
-        }
-      }
-      return null;
-    }
-
-    function readOcrField(words, labels, imageWidth, maxRight = 1) {
-      const lines = groupOcrWordsIntoLines(words);
-      for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
-        const line = lines[lineIndex];
-        const label = findOcrLabel(line.words, labels);
-        if (!label) continue;
-        if (labels === ocrFieldLabels.item
-          && label.startWordIndex === label.endWordIndex
-          && ["to", "defective"].includes(normalizeOcrToken(line.words[label.endWordIndex + 1]?.text || ""))) {
-          continue;
-        }
-        const otherLabels = allOcrLabelGroups
-          .map(fieldLabels => findOcrLabel(line.words, fieldLabels))
-          .filter(match => match && match.startWordIndex > label.endWordIndex)
-          .sort((left, right) => left.firstWord.bbox.x0 - right.firstWord.bbox.x0);
-        const rightBoundary = otherLabels.length ? otherLabels[0].firstWord.bbox.x0 : imageWidth * maxRight;
-        const sameLineValue = line.words
-          .filter((word, index) => index > label.endWordIndex
-            && word.bbox.x0 >= label.lastWord.bbox.x1 - 2
-            && word.bbox.x0 < rightBoundary
-            && word.bbox.x0 <= imageWidth * maxRight
-            && word.confidence >= 50
-            && normalizeOcrToken(word.text))
-          .map(word => word.text)
-          .join(" ")
-          .trim();
-        if (sameLineValue) return sameLineValue;
-
-        const nextLine = lines[lineIndex + 1];
-        if (!nextLine || nextLine.center - line.center > Math.max(36, label.height * 3)) return "";
-        if (allOcrLabelGroups.some(fieldLabels => findOcrLabel(nextLine.words, fieldLabels))) return "";
-        return nextLine.words
-          .filter(word => word.bbox.x0 <= imageWidth * maxRight
-            && word.confidence >= 50
-            && normalizeOcrToken(word.text))
-          .map(word => word.text)
-          .join(" ")
-          .trim();
-      }
-      return "";
-    }
-    function parseOcrDate(value) {
-      const match = value.match(/\b(\d{1,4})[./-](\d{1,2})[./-](\d{2,4})\b/);
-      if (!match) return "";
-      let year;
-      let month;
-      let day;
-      if (match[1].length === 4) {
-        year = Number(match[1]);
-        month = Number(match[2]);
-        day = Number(match[3]);
-      } else {
-        month = Number(match[1]);
-        day = Number(match[2]);
-        year = Number(match[3]);
-        if (year < 100) year += 2000;
-      }
-      const date = new Date(year, month - 1, day);
-      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return "";
-      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    }
-
-    function normalizeOcrPhone(value) {
-      let digits = String(value || "").replace(/\D/g, "");
-      if (digits.startsWith("63") && digits.length === 12) digits = "0" + digits.slice(2);
-      if (digits.startsWith("63") && digits.length >= 12) digits = "0" + digits.slice(2);
-      return digits.length >= 10 && digits.length <= 13 ? digits : "";
-    }
-
-    function isDataBlitzSlip(data) {
-      const text = normalizeOcrToken([
-        data.text || "",
-        ...(data.words || []).map(word => word.text || "")
-      ].join(" "));
-      return text.includes("datablitz") || text.includes("datablitzcomputer")
-        || text.includes("datablitzstores") || text.includes("datablitzcorporation");
-    }
-
-    async function recognizeOcrCrop(worker, bitmap, bounds, pageSegMode, characterWhitelist = "", scale = 4, threshold = null) {
-      const left = Math.max(0, Math.round(bounds.x));
-      const top = Math.max(0, Math.round(bounds.y));
-      const right = Math.min(bitmap.width, Math.round(bounds.x + bounds.width));
-      const bottom = Math.min(bitmap.height, Math.round(bounds.y + bounds.height));
-      if (right <= left || bottom <= top) return "";
-      const crop = document.createElement("canvas");
-      crop.width = (right - left) * scale;
-      crop.height = (bottom - top) * scale;
-      const context = crop.getContext("2d");
-      if (!context) throw new Error("Could not prepare a service slip field for reading.");
-      context.drawImage(bitmap, left, top, right - left, bottom - top, 0, 0, crop.width, crop.height);
-      if (threshold !== null) {
-        const pixels = context.getImageData(0, 0, crop.width, crop.height);
-        for (let index = 0; index < pixels.data.length; index += 4) {
-          const gray = pixels.data[index] * 0.299 + pixels.data[index + 1] * 0.587 + pixels.data[index + 2] * 0.114;
-          const value = gray < threshold ? 0 : 255;
-          pixels.data[index] = pixels.data[index + 1] = pixels.data[index + 2] = value;
-        }
-        context.putImageData(pixels, 0, 0);
-      }
-      const image = await new Promise((resolve, reject) => {
-        crop.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not prepare a service slip field for reading.")), "image/png");
-      });
-      const parameters = { tessedit_pageseg_mode: pageSegMode };
-      if (characterWhitelist) parameters.tessedit_char_whitelist = characterWhitelist;
-      await worker.setParameters(parameters);
-      return (await worker.recognize(image)).data.text.trim();
-    }
-
-    async function recognizeDataBlitzCustomer(worker, file) {
-      const bitmap = await createImageBitmap(file);
-      try {
-        const text = await recognizeOcrCrop(worker, bitmap, {
-          x: bitmap.width * 0.145,
-          y: bitmap.height * 0.58,
-          width: bitmap.width * 0.48,
-          height: bitmap.height * 0.025
-        }, "6", "", 8, 140);
-        return text.split(/\r?\n/)
-          .map(line => line.replace(/^[^a-z]+/i, "").replace(/\s+/g, " ").trim())
-          .find(line => line.length <= 120 && /[a-z]{2}/i.test(line) && !/\d/.test(line)) || "";
-      } finally {
-        bitmap.close();
-      }
-    }
-
-    async function recognizeDataBlitzDate(worker, file) {
-      const bitmap = await createImageBitmap(file);
-      try {
-        const text = await recognizeOcrCrop(worker, bitmap, {
-          x: bitmap.width * 0.72,
-          y: bitmap.height * 0.535,
-          width: bitmap.width * 0.20,
-          height: bitmap.height * 0.045
-        }, "6", "0123456789/.-", 6);
-        return parseOcrDate(text);
-      } finally {
-        bitmap.close();
-      }
-    }
-
-    async function recognizeDataBlitzContact(worker, file) {
-      const bitmap = await createImageBitmap(file);
-      try {
-        const bounds = {
-          x: bitmap.width * 0.24,
-          y: bitmap.height * 0.602,
-          width: bitmap.width * 0.32,
-          height: bitmap.height * 0.025
-        };
-        const lineText = await recognizeOcrCrop(worker, bitmap, bounds, "7", "0123456789", 12, 140);
-        const wordText = await recognizeOcrCrop(worker, bitmap, bounds, "10", "0123456789", 12, 140);
-        const lineNumber = normalizeOcrPhone(lineText);
-        const wordNumber = normalizeOcrPhone(wordText);
-        if (lineNumber && lineNumber === wordNumber) return lineNumber;
-        return lineNumber || wordNumber;
-      } finally {
-        bitmap.close();
-      }
-    }
-
-    async function recognizeLabeledFields(worker, image, words, imageWidth, imageHeight) {
-      const bitmap = await createImageBitmap(image);
-      try {
-        const fields = {};
-        const customerLabel = findOcrWord(words, "customer", word =>
-          word.confidence >= 50 && word.bbox.x0 < imageWidth * 0.35 && word.bbox.y0 > imageHeight * 0.4);
-        if (customerLabel) {
-          const height = customerLabel.bbox.y1 - customerLabel.bbox.y0;
-          const top = customerLabel.bbox.y1;
-          const left = customerLabel.bbox.x0;
-          const text = await recognizeOcrCrop(worker, bitmap, {
-            x: left,
-            y: top,
-            width: imageWidth * 0.62 - left,
-            height: Math.max(height * 3, imageHeight * 0.04)
-          }, "6");
-          const customer = text.split(/\r?\n/).map(line => line.replace(/^[^a-z0-9]+/i, "").trim())
-            .find(line => /[a-z]{2}/i.test(line));
-          if (customer) fields.customer = customer;
-        }
-
-        const ticketLabel = findOcrWord(words, "ticket", word =>
-          word.confidence >= 50 && word.bbox.x0 < imageWidth * 0.35 && word.bbox.y0 > imageHeight * 0.4);
-        if (ticketLabel) {
-          const ticketCenter = (ticketLabel.bbox.y0 + ticketLabel.bbox.y1) / 2;
-          const dateLabel = findOcrWord(words, "date", word =>
-            word.bbox.x0 > imageWidth * 0.5
-            && Math.abs((word.bbox.y0 + word.bbox.y1) / 2 - ticketCenter) < imageHeight * 0.06);
-          if (dateLabel) {
-            const height = dateLabel.bbox.y1 - dateLabel.bbox.y0;
-            const text = await recognizeOcrCrop(worker, bitmap, {
-              x: dateLabel.bbox.x0,
-              y: dateLabel.bbox.y0 - height * 1.6,
-              width: imageWidth * 0.99 - dateLabel.bbox.x0,
-              height: height * 4.5
-            }, "11");
-            const date = parseOcrDate(text);
-            if (date) fields.date = date;
-          }
-        }
-        return fields;
-      } finally {
-        bitmap.close();
-      }
-    }
-
-    function applyOcrResults(data, imageWidth) {
-      const words = data.words || [];
-      const customer = readOcrField(words, ocrFieldLabels.customer, imageWidth).replace(/\s+/g, " ").trim();
-      const item = readOcrField(words, ocrFieldLabels.item, imageWidth).replace(/\s+/g, " ").trim();
-      const printedSlipText = readOcrField(words, ocrFieldLabels.ticket, imageWidth);
-      const dateText = readOcrField(words, ocrFieldLabels.date, imageWidth);
-      let printedSlipNo = printedSlipText.match(/\b\d{4,12}\b/);
-      if (!printedSlipNo) {
-        const ticketLabel = words.find(word =>
-          normalizeOcrToken(word.text) === "ticket"
-          && word.bbox.x0 < imageWidth * 0.45);
-        if (ticketLabel) {
-          const labelCenter = (ticketLabel.bbox.y0 + ticketLabel.bbox.y1) / 2;
-          printedSlipNo = words
-            .filter(word =>
-              /\b\d{4,12}\b/.test(word.text)
-              && word.confidence >= 55
-              && Math.abs((word.bbox.y0 + word.bbox.y1) / 2 - labelCenter) < ticketLabel.bbox.y1 - ticketLabel.bbox.y0 + 18)
-            .map(word => word.text.match(/\d{4,12}/)?.[0])
-            .find(Boolean)?.match(/\d{4,12}/) || null;
-        }
-      }
-      const parsedDate = parseOcrDate(dateText);
-      const contactText = readOcrField(words, ocrFieldLabels.contact, imageWidth);
-      const validContact = normalizeOcrPhone(contactText);
-      const validCustomer = customer.length <= 120 && /[a-z]{2}/i.test(customer) && !/\d/.test(customer)
-        ? customer
-        : "";
-      const validItem = item.length <= 120 && /[a-z0-9]{2}/i.test(item)
-        && !/^(item|description|product)$/i.test(item)
-        ? item
-        : "";
-      const fields = [
-        ["customer-input", validCustomer],
-        ["item-input", validItem],
-        ["printed-slip-input", printedSlipNo ? printedSlipNo[0] : ""],
-        ["contact-input", validContact]
-      ];
-      for (const [id, value] of fields) {
-        if (value) document.getElementById(id).value = value;
-      }
-      if (parsedDate) document.getElementById("date-input").value = parsedDate;
-      return fields.filter(([, value]) => value).length + Number(Boolean(parsedDate));
-    }
-    async function recognizePrintedSlipNumber(worker, file) {
-      const bitmap = await createImageBitmap(file);
-      try {
-        const crop = document.createElement("canvas");
-        const sourceX = bitmap.width * 0.72;
-        const sourceY = bitmap.height * 0.47;
-        const sourceWidth = bitmap.width * 0.26;
-        const sourceHeight = bitmap.height * 0.09;
-        crop.width = Math.round(sourceWidth * 6);
-        crop.height = Math.round(sourceHeight * 6);
-        const context = crop.getContext("2d", { willReadFrequently: true });
-        if (!context) throw new Error("Could not prepare the slip number for reading.");
-        context.drawImage(bitmap, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, crop.width, crop.height);
-        const image = await new Promise((resolve, reject) => {
-          crop.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not prepare the slip number for reading.")), "image/png");
-        });
-        await worker.setParameters({ tessedit_pageseg_mode: "11" });
-        const result = await worker.recognize(image);
-        const numberWord = result.data.words.find(word => /\b\d{4,8}\b/.test(word.text));
-        const number = numberWord && numberWord.text.match(/\d{4,8}/);
-        return number ? { value: number[0], confidence: numberWord.confidence } : null;
-      } finally {
-        bitmap.close();
-      }
-    }
-    async function prepareImageForOcr(file) {
-      const bitmap = await createImageBitmap(file);
-      try {
-        const scale = Math.min(3, 1800 / Math.max(bitmap.width, bitmap.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-        const context = canvas.getContext("2d", { willReadFrequently: true });
-        if (!context) throw new Error("Could not prepare the slip photo for reading.");
-        context.fillStyle = "#fff";
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-        const histogram = new Uint32Array(256);
-        for (let index = 0; index < pixels.data.length; index += 4) {
-          const gray = Math.round(pixels.data[index] * 0.299 + pixels.data[index + 1] * 0.587 + pixels.data[index + 2] * 0.114);
-          histogram[gray] += 1;
-        }
-        const pixelCount = pixels.data.length / 4;
-        const percentile = target => {
-          let total = 0;
-          for (let value = 0; value < histogram.length; value += 1) {
-            total += histogram[value];
-            if (total >= pixelCount * target) return value;
-          }
-          return 255;
-        };
-        const blackPoint = percentile(0.02);
-        const whitePoint = Math.max(blackPoint + 1, percentile(0.98));
-        const contrastRange = whitePoint - blackPoint;
-        for (let index = 0; index < pixels.data.length; index += 4) {
-          const gray = pixels.data[index] * 0.299 + pixels.data[index + 1] * 0.587 + pixels.data[index + 2] * 0.114;
-          const contrast = Math.max(0, Math.min(255, (gray - blackPoint) * 255 / contrastRange));
-          pixels.data[index] = pixels.data[index + 1] = pixels.data[index + 2] = contrast;
-        }
-        context.putImageData(pixels, 0, 0);
-        const blob = await new Promise((resolve, reject) => {
-          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not prepare the slip photo for reading.")), "image/png");
-        });
-        return { image: blob, width: canvas.width, height: canvas.height };
-      } finally {
-        bitmap.close();
-      }
-    }
-    fileInput.addEventListener("change", async () => {
-      const currentReadId = ++photoReadId;
-      saveRecordButton.disabled = false;
-      ocrStatus.textContent = "";
-      ocrStatus.className = "ocr-status";
-      const file = fileInput.files[0];
-      if (!file) {
-        fileName.textContent = "";
-        ocrStatus.textContent = "";
-        return;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        fileInput.value = "";
-        fileName.textContent = "File is larger than 10 MB. Choose a smaller file.";
-        fileName.style.color = "#c6414e";
-        return;
-      }
-      if (!file.size || !getUploadContentType(file)) {
-        fileInput.value = "";
-        fileName.textContent = !file.size
-          ? "This file is empty. Choose a different file."
-          : "Unsupported file type. Use JPEG, PNG, GIF, WebP, or PDF.";
-        fileName.style.color = "#c6414e";
-        return;
-      }
-      fileName.style.color = "";
-      fileName.textContent = file.name;
-      if (!getUploadContentType(file).startsWith("image/")) {
-        ocrStatus.textContent = "PDF attached. Enter the details below manually; photo reading is for images.";
-        return;
-      }
-      for (const id of ["customer-input", "item-input", "printed-slip-input", "contact-input", "date-input"]) {
-        document.getElementById(id).value = "";
-      }
-      if (!window.Tesseract) {
-        ocrStatus.classList.add("error");
-        ocrStatus.textContent = "Photo reading could not load. Check your connection, then reload or enter the details manually.";
-        return;
-      }
-      ocrStatus.textContent = "Preparing photo on this device...";
-      saveRecordButton.disabled = true;
-      let worker;
-      try {
-        const preparedImage = await prepareImageForOcr(file);
-        worker = await window.Tesseract.createWorker("eng", 1, {
-          logger: progress => {
-            if (progress.status === "recognizing text" && Number.isFinite(progress.progress)) {
-              ocrStatus.textContent = `Reading photo on this device... ${Math.round(progress.progress * 100)}%`;
-            }
-          }
-        });
-        await worker.setParameters({ tessedit_pageseg_mode: "4" });
-        let result = await worker.recognize(preparedImage.image);
-        if (result.data.confidence < 70) {
-          await worker.setParameters({ tessedit_pageseg_mode: "6" });
-          const alternateResult = await worker.recognize(preparedImage.image);
-          if (alternateResult.data.confidence > result.data.confidence) result = alternateResult;
-        }
-        if (result.data.confidence < 65) {
-          await worker.setParameters({ tessedit_pageseg_mode: "11" });
-          const sparseResult = await worker.recognize(preparedImage.image);
-          if (sparseResult.data.confidence > result.data.confidence) result = sparseResult;
-        }
-        if (currentReadId !== photoReadId) return;
-        let filledCount = applyOcrResults(result.data, preparedImage.width);
-        const hasDataBlitzSlip = isDataBlitzSlip(result.data);
-        const labeledFields = hasDataBlitzSlip
-          ? { customer: await recognizeDataBlitzCustomer(worker, file), date: "" }
-          : await recognizeLabeledFields(
-            worker, preparedImage.image, result.data.words, preparedImage.width, preparedImage.height
-          );
-        const customer = labeledFields.customer;
-        if (currentReadId !== photoReadId) return;
-        if (customer && !document.getElementById("customer-input").value) {
-          const input = document.getElementById("customer-input");
-          filledCount += 1;
-          input.value = customer;
-        }
-        if (hasDataBlitzSlip) {
-          const contactInput = document.getElementById("contact-input");
-          const contact = await recognizeDataBlitzContact(worker, file);
-          if (currentReadId !== photoReadId) return;
-          if (contact) {
-            if (!contactInput.value) filledCount += 1;
-            contactInput.value = contact;
-          }
-        }
-        let confidence = result.data.confidence;
-        const slipNumberInput = document.getElementById("printed-slip-input");
-        let slipNumber = null;
-        let slipNumberError = false;
-        if (!slipNumberInput.value) {
-          try {
-            slipNumber = await recognizePrintedSlipNumber(worker, file);
-          } catch (error) {
-            console.error("Printed service slip number reading failed", error);
-            slipNumberError = true;
-          }
-        }
-        if (currentReadId !== photoReadId) return;
-        if (slipNumber && !slipNumberInput.value) {
-          filledCount += 1;
-          slipNumberInput.value = slipNumber.value;
-          confidence = Math.min(confidence, slipNumber.confidence);
-        }
-        const date = hasDataBlitzSlip
-          ? await recognizeDataBlitzDate(worker, file)
-          : labeledFields.date;
-        if (date) {
-          if (currentReadId !== photoReadId) return;
-          const dateInput = document.getElementById("date-input");
-          if (!dateInput.value) filledCount += 1;
-          dateInput.value = date;
-        }
-        const highConfidence = confidence >= 60;
-        const manualFields = [];
-        if (!document.getElementById("item-input").value) manualFields.push("item description");
-        if (!document.getElementById("contact-input").value) manualFields.push("contact number");
-        ocrStatus.classList.add(filledCount && highConfidence && !slipNumberError ? "success" : "error");
-        ocrStatus.textContent = (filledCount && highConfidence
-          ? `Read ${filledCount} field${filledCount === 1 ? "" : "s"}. Check and correct the details below before saving.`
-          : filledCount
-            ? `Read ${filledCount} field${filledCount === 1 ? "" : "s"}, but confidence is low. Carefully check and correct the details before saving.`
-            : "Could not read any fields clearly. Enter the details below manually and check them before saving.")
-          + (slipNumberError ? " The printed slip number could not be read; enter it manually." : "")
-          + (manualFields.length ? ` Enter the ${manualFields.join(" and ")} manually.` : "");
-      } catch (error) {
-        if (currentReadId !== photoReadId) return;
-        console.error("Service slip photo reading failed", error);
-        ocrStatus.classList.add("error");
-        ocrStatus.textContent = "Could not read this photo. Try a clearer, well-lit photo or enter the details manually.";
-      } finally {
-        if (worker) {
-          try {
-            await worker.terminate();
-          } catch (error) {
-            console.error("Could not stop the service slip OCR worker", error);
-            if (currentReadId === photoReadId) {
-              ocrStatus.classList.add("error");
-              ocrStatus.textContent = "Photo reading finished, but the OCR worker could not close cleanly. Carefully verify the details before saving.";
-            }
-          }
-        }
-        if (currentReadId === photoReadId) saveRecordButton.disabled = false;
-      }
-    });
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (saveRecordButton.disabled) return;
       if (!selectedBranch || !form.reportValidity()) return;
       const submit = saveRecordButton;
       submit.disabled = true;
+      recordError.hidden = true;
+      recordError.textContent = "";
       const data = new FormData(form);
       try {
         const { data: row, error } = await supabaseClient.rpc("create_warranty_record", {
@@ -2024,48 +1454,11 @@
           p_item_name: data.get("item").trim(),
           p_status: data.get("status"),
           p_received_on: data.get("date"),
-          p_printed_slip_no: data.get("printedSlipNo").trim() || null,
+          p_printed_slip_no: data.get("printedSlipNo").trim(),
           p_contact_number: data.get("contactNumber").trim() || null
         });
         if (error) throw error;
-        const savedRecord = mapRecord(Array.isArray(row) ? row[0] : row);
-        records.unshift(savedRecord);
-        let attachmentLinkFailed = false;
-        const slipFile = fileInput.files[0];
-        if (slipFile) {
-          const safeFileName = slipFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-          const path = `${selectedBranch.id}/${savedRecord.dbId}/${safeFileName}`;
-          const { error: uploadError } = await supabaseClient.storage
-            .from("warranty-slips")
-            .upload(path, slipFile, { upsert: false, contentType: getUploadContentType(slipFile) });
-          if (uploadError) {
-            renderCounts();
-            renderRecords();
-            closeModal();
-            showSyncError("Service slip saved, but its attachment could not be uploaded", uploadError);
-            return;
-          }
-          const { error: attachmentError } = await supabaseClient
-            .from("warranty_records")
-            .update({ attachment_path: path })
-            .eq("id", savedRecord.dbId)
-            .eq("branch_id", selectedBranch.id);
-          if (attachmentError) {
-            showSyncError("Record saved, but attachment linking failed", attachmentError);
-            attachmentLinkFailed = true;
-          } else {
-            savedRecord.attachmentPath = path;
-            const { data: signedUrl, error: urlError } = await supabaseClient.storage
-              .from("warranty-slips")
-              .createSignedUrl(path, 60 * 60);
-            if (urlError) {
-              showSyncError("Record and attachment saved, but its preview link could not be created", urlError);
-              attachmentLinkFailed = true;
-            } else {
-              savedRecord.attachmentUrl = signedUrl.signedUrl;
-            }
-          }
-        }
+        records.unshift(mapRecord(Array.isArray(row) ? row[0] : row));
         renderCounts();
         activeFilter = "ongoing";
         document.querySelectorAll(".summary-card").forEach(button => {
@@ -2073,15 +1466,19 @@
         });
         document.getElementById("search").value = "";
         renderRecords();
-        if (!attachmentLinkFailed) showSyncSuccess("Service slip saved online.");
+        showSyncSuccess("Service slip saved online.");
         closeModal();
       } catch (error) {
-        showSyncError("Could not save service slip", error);
+        if (/That ticket number already exists in this branch/i.test(error.message || "")) {
+          recordError.textContent = "A service slip with this ticket number already exists in this branch. No record was added.";
+          recordError.hidden = false;
+        } else {
+          showSyncError("Could not save service slip", error);
+        }
       } finally {
         submit.disabled = false;
       }
     });
-
     renderCounts();
     renderRecords();
     function scheduleOverdueRefresh() {
