@@ -208,6 +208,14 @@
     }
     .field-label { display: block; margin: 17px 0 7px; color: #475365; font-size: 11px; font-weight: 700; }
     .form-error { margin-top: 14px; padding: 10px 12px; border: 1px solid rgba(242, 125, 143, .32); border-radius: 8px; background: rgba(70, 35, 48, .75); color: #ffabb5; font-size: 12px; line-height: 1.5; }
+    .photo-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .photo-button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1px solid #344761; border-radius: 8px; background: #1a2940; color: #c5d2e5; cursor: pointer; font-size: 11px; font-weight: 700; }
+    .photo-button:hover { border-color: #607ca5; background: #22344e; color: #f2f6ff; }
+    .photo-button svg { width: 16px; height: 16px; }
+    .photo-hint, .photo-file-name, .photo-error { display: block; margin-top: 7px; font-size: 11px; line-height: 1.4; }
+    .photo-hint { color: var(--muted); }
+    .photo-file-name { color: var(--accent); overflow-wrap: anywhere; }
+    .photo-error { color: #ffabb5; }
     .form-input, .form-select {
       width: 100%; height: 41px; padding: 0 11px; border: 1px solid #e1e6ed;
       border-radius: 8px; outline: none; background: white; color: var(--ink); font-size: 12px;
@@ -600,6 +608,21 @@
             <input class="form-input" id="date-input" name="date" type="date" required>
           </div>
         </div>
+        <div class="photo-actions" aria-label="Add a photo of the service slip">
+          <label class="photo-button" for="photo-file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            Choose photo
+          </label>
+          <input class="sr-only" id="photo-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+          <label class="photo-button" for="capture-photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/><path d="M8 3H5a2 2 0 0 0-2 2v3"/></svg>
+            Take photo
+          </label>
+          <input class="sr-only" id="capture-photo" type="file" accept="image/jpeg,image/png,image/gif,image/webp" capture="environment">
+        </div>
+        <span class="photo-hint">JPEG, PNG, GIF or WebP, up to 10 MB. Photos are attached only; they are not scanned to fill in details.</span>
+        <span class="photo-file-name" id="photo-file-name" role="status" aria-live="polite"></span>
+        <span class="photo-error" id="photo-error" role="alert" hidden></span>
         <div class="modal-actions">
           <button class="secondary-button" id="cancel-modal" type="button">Cancel</button>
           <button class="submit-button" id="save-record" type="submit">Add to logbook</button>
@@ -1420,6 +1443,49 @@
     const form = document.getElementById("record-form");
     const saveRecordButton = document.getElementById("save-record");
     const recordError = document.getElementById("record-error");
+    const photoFileInput = document.getElementById("photo-file");
+    const capturePhotoInput = document.getElementById("capture-photo");
+    const photoFileName = document.getElementById("photo-file-name");
+    const photoError = document.getElementById("photo-error");
+    const allowedPhotoTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
+    const photoTypeByExtension = {
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      png: "image/png",
+      gif: "image/gif",
+      webp: "image/webp"
+    };
+    function getPhotoContentType(file) {
+      const declaredType = file.type.toLocaleLowerCase();
+      if (allowedPhotoTypes.has(declaredType)) return declaredType;
+      const extension = file.name.toLocaleLowerCase().split(".").pop();
+      return declaredType ? null : photoTypeByExtension[extension] || null;
+    }
+    function handlePhotoSelection(event) {
+      const input = event.currentTarget;
+      const file = input.files[0];
+      if (!file) return;
+      const contentType = getPhotoContentType(file);
+      if (!file.size || file.size > 10 * 1024 * 1024 || !contentType) {
+        photoFileInput.value = "";
+        capturePhotoInput.value = "";
+        photoFileName.textContent = "";
+        photoError.textContent = !file.size
+          ? "This photo is empty. Choose another image."
+          : file.size > 10 * 1024 * 1024
+            ? "Photo must be 10 MB or smaller."
+            : "Unsupported image type. Use JPEG, PNG, GIF or WebP.";
+        photoError.hidden = false;
+        return;
+      }
+      if (input === photoFileInput) capturePhotoInput.value = "";
+      else photoFileInput.value = "";
+      photoError.hidden = true;
+      photoError.textContent = "";
+      photoFileName.textContent = file.name;
+    }
+    photoFileInput.addEventListener("change", handlePhotoSelection);
+    capturePhotoInput.addEventListener("change", handlePhotoSelection);
     function getLocalDateInputValue(date = new Date()) {
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -1429,6 +1495,9 @@
     function closeModal() {
       modal.hidden = true;
       form.reset();
+      photoFileName.textContent = "";
+      photoError.textContent = "";
+      photoError.hidden = true;
     }
     document.getElementById("open-upload").addEventListener("click", () => {
       modal.hidden = false;
@@ -1447,6 +1516,7 @@
       recordError.hidden = true;
       recordError.textContent = "";
       const data = new FormData(form);
+      let recordSaved = false;
       try {
         const { data: row, error } = await supabaseClient.rpc("create_warranty_record", {
           p_branch_id: selectedBranch.id,
@@ -1458,7 +1528,41 @@
           p_contact_number: data.get("contactNumber").trim() || null
         });
         if (error) throw error;
-        records.unshift(mapRecord(Array.isArray(row) ? row[0] : row));
+        const savedRecord = mapRecord(Array.isArray(row) ? row[0] : row);
+        records.unshift(savedRecord);
+        recordSaved = true;
+        let photoSaveError = null;
+        const photoFile = photoFileInput.files[0] || capturePhotoInput.files[0] || null;
+        const hasPhoto = Boolean(photoFile);
+        if (photoFile) {
+          const safeFileName = photoFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const path = `${selectedBranch.id}/${savedRecord.dbId}/${safeFileName}`;
+          const { error: uploadError } = await supabaseClient.storage
+            .from("warranty-slips")
+            .upload(path, photoFile, { upsert: false, contentType: getPhotoContentType(photoFile) });
+          if (uploadError) {
+            photoSaveError = { action: "Service slip saved, but its photo could not be uploaded", error: uploadError };
+          } else {
+            const { error: attachmentError } = await supabaseClient
+              .from("warranty_records")
+              .update({ attachment_path: path })
+              .eq("id", savedRecord.dbId)
+              .eq("branch_id", selectedBranch.id);
+            if (attachmentError) {
+              photoSaveError = { action: "Service slip saved, but its photo could not be linked", error: attachmentError };
+            } else {
+              savedRecord.attachmentPath = path;
+              const { data: signedUrl, error: urlError } = await supabaseClient.storage
+                .from("warranty-slips")
+                .createSignedUrl(path, 60 * 60);
+              if (urlError) {
+                photoSaveError = { action: "Service slip and photo saved, but its preview could not be created", error: urlError };
+              } else {
+                savedRecord.attachmentUrl = signedUrl.signedUrl;
+              }
+            }
+          }
+        }
         renderCounts();
         activeFilter = "ongoing";
         document.querySelectorAll(".summary-card").forEach(button => {
@@ -1466,10 +1570,16 @@
         });
         document.getElementById("search").value = "";
         renderRecords();
-        showSyncSuccess("Service slip saved online.");
         closeModal();
+        if (photoSaveError) showSyncError(photoSaveError.action, photoSaveError.error);
+        else showSyncSuccess(hasPhoto ? "Service slip and photo saved online." : "Service slip saved online.");
       } catch (error) {
-        if (/That ticket number already exists in this branch/i.test(error.message || "")) {
+        if (recordSaved) {
+          renderCounts();
+          renderRecords();
+          closeModal();
+          showSyncError("Service slip saved, but its photo could not be attached", error);
+        } else if (/That ticket number already exists in this branch/i.test(error.message || "")) {
           recordError.textContent = "A service slip with this ticket number already exists in this branch. No record was added.";
           recordError.hidden = false;
         } else {

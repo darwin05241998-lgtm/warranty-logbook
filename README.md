@@ -1,6 +1,6 @@
 ﻿# Warranty Logbook
 
-A responsive warranty logbook. The site uses Supabase for email/password sign-in, branch access, service records, and access to previously saved private slip attachments. After adding a slip, use Edit to choose a result: Tested working, For replacement, Repaired, For follow up, or (RMA) return to supplier.
+A responsive warranty logbook. The site uses Supabase for email/password sign-in, branch access, service records, and private slip photo attachments. After adding a slip, use Edit to choose a result: Tested working, For replacement, Repaired, For follow up, or (RMA) return to supplier.
 
 ## Supabase setup
 
@@ -23,4 +23,4 @@ The site uses the same account on phone and computer. Supabase row-level securit
 If you forget your password, choose **Forgot password?** on the sign-in screen and request a reset link. Open the link from the published site to set a new password. The published URL must be included in Supabase Authentication's allowed redirect URLs.
 Enter a ticket number when adding each record. Ticket numbers must be unique within their branch; existing records keep their current displayed numbers. Changes to records appear on other open devices through Supabase Realtime.
 Deleting a record asks for your account password once. Supabase verifies that the new sign-in session was created within the last five minutes before allowing deletion.
-Add service slips by entering their details manually. Ticket numbers must be unique within the selected branch; if a ticket number is already in use, the logbook notifies you and does not add another record.
+Add service slips by entering their details manually. You can optionally choose a photo or take one with your device camera; photos are stored privately with the record and are not scanned to fill in details. Ticket numbers must be unique within the selected branch; if a ticket number is already in use, the logbook notifies you and does not add another record.
